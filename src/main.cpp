@@ -1,145 +1,246 @@
 #include <Geode/Geode.hpp>
-#include <Geode/modify/EditorUI.hpp>
+#include <Geode/modify/PlayLayer.hpp>
 
 using namespace geode::prelude;
 
-class $modify(EditDecEditorUI, EditorUI) {
+class CheatMenu : public CCLayer {
+protected:
+    bool m_menuOpen = false;
 
-    bool init(LevelEditorLayer* layer) {
-        if (!EditorUI::init(layer))
+    bool m_noclip = false;
+    bool m_speedhack = false;
+    bool m_showHitboxes = false;
+    bool m_autoRetry = false;
+
+    CCMenu* m_toggleMenu = nullptr;
+    CCMenu* m_cheatMenu = nullptr;
+    CCLayerColor* m_background = nullptr;
+
+    CCLabelBMFont* m_noclipLabel = nullptr;
+    CCLabelBMFont* m_speedLabel = nullptr;
+    CCLabelBMFont* m_hitboxLabel = nullptr;
+    CCLabelBMFont* m_retryLabel = nullptr;
+
+    void updateLabel(CCLabelBMFont* label, const char* name, bool enabled) {
+        if (!label) return;
+
+        std::string text = std::string(name) +
+            (enabled ? "  [ON]" : "  [OFF]");
+
+        label->setString(text.c_str());
+        label->setColor(enabled
+            ? ccc3(255, 210, 65)
+            : ccc3(145, 145, 145));
+    }
+
+    CCLabelBMFont* createOption(
+        const char* name,
+        float y,
+        SEL_MenuHandler callback
+    ) {
+        auto label = CCLabelBMFont::create(
+            (std::string(name) + "  [OFF]").c_str(),
+            "bigFont.fnt"
+        );
+
+        label->setScale(0.42f);
+
+        auto item = CCMenuItemLabel::create(
+            label,
+            this,
+            callback
+        );
+
+        item->setPosition({0.f, y});
+        m_cheatMenu->addChild(item);
+
+        return label;
+    }
+
+    void openMenu(CCObject*) {
+        m_menuOpen = !m_menuOpen;
+
+        if (m_background)
+            m_background->setVisible(m_menuOpen);
+    }
+
+    void closeMenu(CCObject*) {
+        m_menuOpen = false;
+
+        if (m_background)
+            m_background->setVisible(false);
+    }
+
+    void toggleNoclip(CCObject*) {
+        m_noclip = !m_noclip;
+        updateLabel(m_noclipLabel, "NOCLIP", m_noclip);
+    }
+
+    void toggleSpeed(CCObject*) {
+        m_speedhack = !m_speedhack;
+        updateLabel(m_speedLabel, "SPEEDHACK", m_speedhack);
+    }
+
+    void toggleHitboxes(CCObject*) {
+        m_showHitboxes = !m_showHitboxes;
+        updateLabel(m_hitboxLabel, "HITBOXES", m_showHitboxes);
+    }
+
+    void toggleRetry(CCObject*) {
+        m_autoRetry = !m_autoRetry;
+        updateLabel(m_retryLabel, "AUTO RETRY", m_autoRetry);
+    }
+
+public:
+    bool init() {
+        if (!CCLayer::init())
             return false;
 
-        auto size = CCDirector::sharedDirector()->getWinSize();
+        auto winSize = CCDirector::sharedDirector()->getWinSize();
 
-        auto label = CCLabelBMFont::create(
-            "EditDec", "bigFont.fnt"
+        // Кнопка открытия
+        auto openLabel = CCLabelBMFont::create(
+            "CHEATS",
+            "bigFont.fnt"
         );
 
-        auto button = CCMenuItemLabel::create(
-            label, this,
-            menu_selector(EditDecEditorUI::onEditDec)
+        openLabel->setScale(0.38f);
+        openLabel->setColor(ccc3(255, 210, 65));
+
+        auto openButton = CCMenuItemLabel::create(
+            openLabel,
+            this,
+            menu_selector(CheatMenu::openMenu)
         );
 
-        auto mainMenu = CCMenu::create();
-        mainMenu->addChild(button);
-        mainMenu->setPosition({
-            size.width - 55.f,
-            size.height - 45.f
+        m_toggleMenu = CCMenu::create();
+        m_toggleMenu->addChild(openButton);
+        m_toggleMenu->setPosition({
+            winSize.width - 55.f,
+            winSize.height - 35.f
         });
 
-        this->addChild(mainMenu, 1000);
+        addChild(m_toggleMenu, 100);
 
-        auto menu = CCMenu::create();
+        // Фон меню
+        m_background = CCLayerColor::create(
+            ccc4(0, 0, 0, 235)
+        );
 
-        auto addButton = [&](const char* name, float y,
-                             SEL_MenuHandler callback) {
-            auto text = CCLabelBMFont::create(
-                name, "bigFont.fnt"
-            );
-
-            auto item = CCMenuItemLabel::create(
-                text, this, callback
-            );
-
-            item->setPosition({0.f, y});
-            menu->addChild(item);
-        };
-
-        addButton("OUTLINES", 65.f,
-            menu_selector(EditDecEditorUI::onOutlines));
-
-        addButton("GLOW", 25.f,
-            menu_selector(EditDecEditorUI::onGlow));
-
-        addButton("MODERN", -15.f,
-            menu_selector(EditDecEditorUI::onModern));
-
-        addButton("INDUSTRIAL", -55.f,
-            menu_selector(EditDecEditorUI::onIndustrial));
-
-        addButton("FANTASY", -95.f,
-            menu_selector(EditDecEditorUI::onFantasy));
-
-        addButton("CLOSE", -140.f,
-            menu_selector(EditDecEditorUI::onClose));
-
-        menu->setPosition({
-            size.width / 2.f,
-            size.height / 2.f
+        m_background->setContentSize({300.f, 245.f});
+        m_background->ignoreAnchorPointForPosition(false);
+        m_background->setAnchorPoint({0.5f, 0.5f});
+        m_background->setPosition({
+            winSize.width / 2.f,
+            winSize.height / 2.f
         });
 
-        menu->setID("editdec-menu"_spr);
-        menu->setVisible(false);
+        addChild(m_background, 200);
 
-        this->addChild(menu, 1001);
+        // Заголовок
+        auto title = CCLabelBMFont::create(
+            "QOULD CHEATS",
+            "bigFont.fnt"
+        );
+
+        title->setScale(0.55f);
+        title->setPosition({150.f, 210.f});
+        title->setColor(ccc3(255, 205, 55));
+
+        auto shimmer = CCRepeatForever::create(
+            CCSequence::create(
+                CCTintTo::create(1.0f, 255, 245, 160),
+                CCTintTo::create(1.0f, 255, 185, 35),
+                nullptr
+            )
+        );
+
+        title->runAction(shimmer);
+        m_background->addChild(title);
+
+        // Разделители
+        auto line = CCDrawNode::create();
+        line->drawSegment(
+            {25.f, 185.f},
+            {275.f, 185.f},
+            1.f,
+            ccc4(180, 140, 35, 180)
+        );
+
+        m_background->addChild(line);
+
+        // Кнопки переключателей
+        m_cheatMenu = CCMenu::create();
+        m_cheatMenu->setPosition({150.f, 115.f});
+        m_background->addChild(m_cheatMenu);
+
+        m_noclipLabel = createOption(
+            "NOCLIP", 55.f,
+            menu_selector(CheatMenu::toggleNoclip)
+        );
+
+        m_speedLabel = createOption(
+            "SPEEDHACK", 15.f,
+            menu_selector(CheatMenu::toggleSpeed)
+        );
+
+        m_hitboxLabel = createOption(
+            "HITBOXES", -25.f,
+            menu_selector(CheatMenu::toggleHitboxes)
+        );
+
+        m_retryLabel = createOption(
+            "AUTO RETRY", -65.f,
+            menu_selector(CheatMenu::toggleRetry)
+        );
+
+        // Закрытие
+        auto closeLabel = CCLabelBMFont::create(
+            "CLOSE",
+            "bigFont.fnt"
+        );
+
+        closeLabel->setScale(0.4f);
+        closeLabel->setColor(ccc3(220, 220, 220));
+
+        auto closeButton = CCMenuItemLabel::create(
+            closeLabel,
+            this,
+            menu_selector(CheatMenu::closeMenu)
+        );
+
+        auto closeMenu = CCMenu::create();
+        closeMenu->addChild(closeButton);
+        closeMenu->setPosition({150.f, 17.f});
+
+        m_background->addChild(closeMenu);
+
+        m_background->setVisible(false);
 
         return true;
     }
 
-    void onEditDec(CCObject*) {
-        if (auto menu = this->getChildByID("editdec-menu"_spr))
-            menu->setVisible(true);
-    }
+    static CheatMenu* create() {
+        auto layer = new CheatMenu();
 
-    void onClose(CCObject*) {
-        if (auto menu = this->getChildByID("editdec-menu"_spr))
-            menu->setVisible(false);
-    }
-
-    void onOutlines(CCObject*) {
-        auto selected = this->getSelectedObjects();
-
-        if (!selected || selected->count() == 0) {
-            FLAlertLayer::create(
-                "EditDec",
-                "Select blocks first!",
-                "OK"
-            )->show();
-            return;
+        if (layer && layer->init()) {
+            layer->autorelease();
+            return layer;
         }
 
-        auto result = this->createOutlines(selected);
-
-        if (auto menu = this->getChildByID("editdec-menu"_spr))
-            menu->setVisible(false);
-
-        if (!result || result->count() == 0) {
-            FLAlertLayer::create(
-                "EditDec",
-                "No compatible outlines were generated.",
-                "OK"
-            )->show();
-            return;
-        }
-
-        FLAlertLayer::create(
-            "EditDec",
-            "Outlines generated!",
-            "OK"
-        )->show();
+        CC_SAFE_DELETE(layer);
+        return nullptr;
     }
+};
 
-    void comingSoon() {
-        FLAlertLayer::create(
-            "EditDec",
-            "This style is not implemented yet.",
-            "OK"
-        )->show();
-    }
+class $modify(CheatMenuPlayLayer, PlayLayer) {
+    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, useReplay, dontCreateObjects))
+            return false;
 
-    void onGlow(CCObject*) {
-        comingSoon();
-    }
+        if (auto menu = CheatMenu::create())
+            this->addChild(menu, 9999);
 
-    void onModern(CCObject*) {
-        comingSoon();
-    }
-
-    void onIndustrial(CCObject*) {
-        comingSoon();
-    }
-
-    void onFantasy(CCObject*) {
-        comingSoon();
+        return true;
     }
 };
