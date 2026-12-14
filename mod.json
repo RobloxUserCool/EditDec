@@ -1,0 +1,12 @@
+{
+    "geode": "4.0.0",
+    "version": "1.0.0",
+    "id": "qould.editdec",
+    "name": "EditDec",
+    "developer": "Qould",
+    "description": "Decoration style converter for Geometry Dash",
+    "gd": {
+        "win": "2.209",
+        "android": "2.209"
+    }
+}
