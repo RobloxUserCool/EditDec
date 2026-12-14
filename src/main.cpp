@@ -1,4 +1,3 @@
-
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
 
@@ -33,7 +32,6 @@ class $modify(EditDecEditorUI, EditorUI) {
 
         this->addChild(menu, 1000);
 
-        // Style selection menu
         auto styleMenu = CCMenu::create();
 
         auto addStyle = [&](const char* name, float y,
@@ -53,19 +51,22 @@ class $modify(EditDecEditorUI, EditorUI) {
             styleMenu->addChild(item);
         };
 
-        addStyle("GLOW", 55.f,
+        addStyle("OUTLINES", 55.f,
+            menu_selector(EditDecEditorUI::onOutlines));
+
+        addStyle("GLOW", 20.f,
             menu_selector(EditDecEditorUI::onGlow));
 
-        addStyle("MODERN", 20.f,
+        addStyle("MODERN", -15.f,
             menu_selector(EditDecEditorUI::onModern));
 
-        addStyle("INDUSTRIAL", -15.f,
+        addStyle("INDUSTRIAL", -50.f,
             menu_selector(EditDecEditorUI::onIndustrial));
 
-        addStyle("FANTASY", -50.f,
+        addStyle("FANTASY", -85.f,
             menu_selector(EditDecEditorUI::onFantasy));
 
-        addStyle("CLOSE", -95.f,
+        addStyle("CLOSE", -120.f,
             menu_selector(EditDecEditorUI::onCloseMenu));
 
         styleMenu->setPosition({
@@ -91,36 +92,65 @@ class $modify(EditDecEditorUI, EditorUI) {
     }
 
     void onCloseMenu(CCObject*) {
-        this->getChildByID(
+        auto menu = this->getChildByID(
             "editdec-style-menu"_spr
-        )->setVisible(false);
+        );
+
+        if (menu)
+            menu->setVisible(false);
     }
 
-    void selectStyle(const char* message) {
+    void onOutlines(CCObject*) {
+        auto selected = this->getSelectedObjects();
+
+        if (!selected || selected->count() == 0) {
+            FLAlertLayer::create(
+                "EditDec",
+                "Select some blocks first!",
+                "OK"
+            )->show();
+
+            return;
+        }
+
+        this->createOutlines(selected);
+
         this->getChildByID(
             "editdec-style-menu"_spr
         )->setVisible(false);
 
         FLAlertLayer::create(
             "EditDec",
-            message,
+            "Outline generation applied!",
+            "OK"
+        )->show();
+    }
+
+    void showComingSoon() {
+        this->getChildByID(
+            "editdec-style-menu"_spr
+        )->setVisible(false);
+
+        FLAlertLayer::create(
+            "EditDec",
+            "This style is still in development.",
             "OK"
         )->show();
     }
 
     void onGlow(CCObject*) {
-        selectStyle("Glow style selected!");
+        showComingSoon();
     }
 
     void onModern(CCObject*) {
-        selectStyle("Modern style selected!");
+        showComingSoon();
     }
 
     void onIndustrial(CCObject*) {
-        selectStyle("Industrial style selected!");
+        showComingSoon();
     }
 
     void onFantasy(CCObject*) {
-        selectStyle("Fantasy style selected!");
+        showComingSoon();
     }
 };
