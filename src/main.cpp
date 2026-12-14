@@ -5,98 +5,84 @@ using namespace geode::prelude;
 
 class $modify(EditDecEditorUI, EditorUI) {
 
-    bool init(LevelEditorLayer* editorLayer) {
-        if (!EditorUI::init(editorLayer))
+    bool init(LevelEditorLayer* layer) {
+        if (!EditorUI::init(layer))
             return false;
-
-        auto label = CCLabelBMFont::create(
-            "EditDec",
-            "bigFont.fnt"
-        );
-
-        auto button = CCMenuItemLabel::create(
-            label,
-            this,
-            menu_selector(EditDecEditorUI::onEditDec)
-        );
-
-        auto menu = CCMenu::create();
-        menu->addChild(button);
 
         auto size = CCDirector::sharedDirector()->getWinSize();
 
-        menu->setPosition({
+        auto label = CCLabelBMFont::create(
+            "EditDec", "bigFont.fnt"
+        );
+
+        auto button = CCMenuItemLabel::create(
+            label, this,
+            menu_selector(EditDecEditorUI::onEditDec)
+        );
+
+        auto mainMenu = CCMenu::create();
+        mainMenu->addChild(button);
+        mainMenu->setPosition({
             size.width - 55.f,
             size.height - 45.f
         });
 
-        this->addChild(menu, 1000);
+        this->addChild(mainMenu, 1000);
 
-        auto styleMenu = CCMenu::create();
+        auto menu = CCMenu::create();
 
-        auto addStyle = [&](const char* name, float y,
-                            SEL_MenuHandler callback) {
+        auto addButton = [&](const char* name, float y,
+                             SEL_MenuHandler callback) {
             auto text = CCLabelBMFont::create(
-                name,
-                "bigFont.fnt"
+                name, "bigFont.fnt"
             );
 
             auto item = CCMenuItemLabel::create(
-                text,
-                this,
-                callback
+                text, this, callback
             );
 
             item->setPosition({0.f, y});
-            styleMenu->addChild(item);
+            menu->addChild(item);
         };
 
-        addStyle("OUTLINES", 55.f,
+        addButton("OUTLINES", 65.f,
             menu_selector(EditDecEditorUI::onOutlines));
 
-        addStyle("GLOW", 20.f,
+        addButton("GLOW", 25.f,
             menu_selector(EditDecEditorUI::onGlow));
 
-        addStyle("MODERN", -15.f,
+        addButton("MODERN", -15.f,
             menu_selector(EditDecEditorUI::onModern));
 
-        addStyle("INDUSTRIAL", -50.f,
+        addButton("INDUSTRIAL", -55.f,
             menu_selector(EditDecEditorUI::onIndustrial));
 
-        addStyle("FANTASY", -85.f,
+        addButton("FANTASY", -95.f,
             menu_selector(EditDecEditorUI::onFantasy));
 
-        addStyle("CLOSE", -120.f,
-            menu_selector(EditDecEditorUI::onCloseMenu));
+        addButton("CLOSE", -140.f,
+            menu_selector(EditDecEditorUI::onClose));
 
-        styleMenu->setPosition({
+        menu->setPosition({
             size.width / 2.f,
             size.height / 2.f
         });
 
-        styleMenu->setID("editdec-style-menu"_spr);
-        styleMenu->setVisible(false);
+        menu->setID("editdec-menu"_spr);
+        menu->setVisible(false);
 
-        this->addChild(styleMenu, 1001);
+        this->addChild(menu, 1001);
 
         return true;
     }
 
     void onEditDec(CCObject*) {
-        auto menu = this->getChildByID(
-            "editdec-style-menu"_spr
-        );
-
-        if (menu)
+        if (auto menu = this->getChildByID("editdec-menu"_spr))
             menu->setVisible(true);
     }
 
-    void onCloseMenu(CCObject*) {
-        auto menu = this->getChildByID(
-            "editdec-style-menu"_spr
-        );
-
-        if (menu)
+    void onClose(CCObject*) {
+        if (auto menu = this->getChildByID("editdec-menu"_spr))
             menu->setVisible(false);
     }
 
@@ -106,51 +92,54 @@ class $modify(EditDecEditorUI, EditorUI) {
         if (!selected || selected->count() == 0) {
             FLAlertLayer::create(
                 "EditDec",
-                "Select some blocks first!",
+                "Select blocks first!",
                 "OK"
             )->show();
-
             return;
         }
 
-        this->createOutlines(selected);
+        auto result = this->createOutlines(selected);
 
-        this->getChildByID(
-            "editdec-style-menu"_spr
-        )->setVisible(false);
+        if (auto menu = this->getChildByID("editdec-menu"_spr))
+            menu->setVisible(false);
+
+        if (!result || result->count() == 0) {
+            FLAlertLayer::create(
+                "EditDec",
+                "No compatible outlines were generated.",
+                "OK"
+            )->show();
+            return;
+        }
 
         FLAlertLayer::create(
             "EditDec",
-            "Outline generation applied!",
+            "Outlines generated!",
             "OK"
         )->show();
     }
 
-    void showComingSoon() {
-        this->getChildByID(
-            "editdec-style-menu"_spr
-        )->setVisible(false);
-
+    void comingSoon() {
         FLAlertLayer::create(
             "EditDec",
-            "This style is still in development.",
+            "This style is not implemented yet.",
             "OK"
         )->show();
     }
 
     void onGlow(CCObject*) {
-        showComingSoon();
+        comingSoon();
     }
 
     void onModern(CCObject*) {
-        showComingSoon();
+        comingSoon();
     }
 
     void onIndustrial(CCObject*) {
-        showComingSoon();
+        comingSoon();
     }
 
     void onFantasy(CCObject*) {
-        showComingSoon();
+        comingSoon();
     }
 };
