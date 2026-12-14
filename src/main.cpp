@@ -1,6 +1,8 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 
+#include <string>
+
 using namespace geode::prelude;
 
 class CheatMenu : public CCLayer {
@@ -12,25 +14,32 @@ protected:
     bool m_showHitboxes = false;
     bool m_autoRetry = false;
 
-    CCMenu* m_toggleMenu = nullptr;
-    CCMenu* m_cheatMenu = nullptr;
     CCLayerColor* m_background = nullptr;
+    CCMenu* m_cheatMenu = nullptr;
 
     CCLabelBMFont* m_noclipLabel = nullptr;
     CCLabelBMFont* m_speedLabel = nullptr;
     CCLabelBMFont* m_hitboxLabel = nullptr;
     CCLabelBMFont* m_retryLabel = nullptr;
 
-    void updateLabel(CCLabelBMFont* label, const char* name, bool enabled) {
-        if (!label) return;
+    void updateLabel(
+        CCLabelBMFont* label,
+        const char* name,
+        bool enabled
+    ) {
+        if (!label)
+            return;
 
         std::string text = std::string(name) +
             (enabled ? "  [ON]" : "  [OFF]");
 
         label->setString(text.c_str());
-        label->setColor(enabled
-            ? ccc3(255, 210, 65)
-            : ccc3(145, 145, 145));
+
+        label->setColor(
+            enabled
+                ? ccc3(255, 210, 65)
+                : ccc3(145, 145, 145)
+        );
     }
 
     CCLabelBMFont* createOption(
@@ -38,8 +47,10 @@ protected:
         float y,
         SEL_MenuHandler callback
     ) {
+        std::string text = std::string(name) + "  [OFF]";
+
         auto label = CCLabelBMFont::create(
-            (std::string(name) + "  [OFF]").c_str(),
+            text.c_str(),
             "bigFont.fnt"
         );
 
@@ -96,9 +107,10 @@ public:
         if (!CCLayer::init())
             return false;
 
-        auto winSize = CCDirector::sharedDirector()->getWinSize();
+        auto winSize =
+            CCDirector::sharedDirector()->getWinSize();
 
-        // Кнопка открытия
+        // Кнопка открытия меню
         auto openLabel = CCLabelBMFont::create(
             "CHEATS",
             "bigFont.fnt"
@@ -113,16 +125,17 @@ public:
             menu_selector(CheatMenu::openMenu)
         );
 
-        m_toggleMenu = CCMenu::create();
-        m_toggleMenu->addChild(openButton);
-        m_toggleMenu->setPosition({
+        auto openMenuButton = CCMenu::create();
+        openMenuButton->addChild(openButton);
+
+        openMenuButton->setPosition({
             winSize.width - 55.f,
             winSize.height - 35.f
         });
 
-        addChild(m_toggleMenu, 100);
+        addChild(openMenuButton, 100);
 
-        // Фон меню
+        // Основная панель
         m_background = CCLayerColor::create(
             ccc4(0, 0, 0, 235)
         );
@@ -130,6 +143,7 @@ public:
         m_background->setContentSize({300.f, 245.f});
         m_background->ignoreAnchorPointForPosition(false);
         m_background->setAnchorPoint({0.5f, 0.5f});
+
         m_background->setPosition({
             winSize.width / 2.f,
             winSize.height / 2.f
@@ -158,43 +172,54 @@ public:
         title->runAction(shimmer);
         m_background->addChild(title);
 
-        // Разделители
+        // Золотая линия
         auto line = CCDrawNode::create();
+
         line->drawSegment(
             {25.f, 185.f},
             {275.f, 185.f},
             1.f,
-            ccc4(180, 140, 35, 180)
+            {
+                180.f / 255.f,
+                140.f / 255.f,
+                35.f / 255.f,
+                180.f / 255.f
+            }
         );
 
         m_background->addChild(line);
 
-        // Кнопки переключателей
+        // Переключатели
         m_cheatMenu = CCMenu::create();
         m_cheatMenu->setPosition({150.f, 115.f});
+
         m_background->addChild(m_cheatMenu);
 
         m_noclipLabel = createOption(
-            "NOCLIP", 55.f,
+            "NOCLIP",
+            55.f,
             menu_selector(CheatMenu::toggleNoclip)
         );
 
         m_speedLabel = createOption(
-            "SPEEDHACK", 15.f,
+            "SPEEDHACK",
+            15.f,
             menu_selector(CheatMenu::toggleSpeed)
         );
 
         m_hitboxLabel = createOption(
-            "HITBOXES", -25.f,
+            "HITBOXES",
+            -25.f,
             menu_selector(CheatMenu::toggleHitboxes)
         );
 
         m_retryLabel = createOption(
-            "AUTO RETRY", -65.f,
+            "AUTO RETRY",
+            -65.f,
             menu_selector(CheatMenu::toggleRetry)
         );
 
-        // Закрытие
+        // Кнопка закрытия
         auto closeLabel = CCLabelBMFont::create(
             "CLOSE",
             "bigFont.fnt"
@@ -233,13 +258,15 @@ public:
     }
 };
 
+// Подключение меню к игровому уровню
 class $modify(CheatMenuPlayLayer, PlayLayer) {
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, useReplay, dontCreateObjects))
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, dontCreateObjects))
             return false;
 
-        if (auto menu = CheatMenu::create())
+        if (auto menu = CheatMenu::create()) {
             this->addChild(menu, 9999);
+        }
 
         return true;
     }
